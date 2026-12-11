@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: Dev feedback overlay (local only)
- * Description: Loads the design-feedback overlay on localhost. Drop into wp-content/mu-plugins/ and delete before the site leaves your machine.
+ * Description: Loads the design-feedback overlay on localhost. Drop into wp-content/mu-plugins/ and change 8099 below to the port that `fb.py install` printed, and delete before the site leaves your machine.
  */
 add_action(
 	'wp_footer',

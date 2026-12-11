@@ -1,59 +1,81 @@
 # design-feedback
 
-A click-to-annotate review overlay for local web projects. You point at things on the page, write what should change, and the notes (with the CSS selector, element text, computed styles, viewport width and scroll position) are saved to a JSON file you or an AI coding assistant can work through.
+A click-to-annotate review sidebar for local web projects. You point at things on the page, say what should change, and the
+notes (with the CSS selector, element text, computed styles, viewport width and scroll position) are saved to a JSON file you or
+an AI coding assistant can work through.
 
-- One small Python script (`fb.py`, Python 3.8+, **no dependencies**) serves the notes and manages the project.
-- One JavaScript file (`overlay.js`) adds a **Feedback** button, hover highlighting, numbered pins and a note box. It runs inside a shadow root, so it does not touch your page's styles.
-- Works on static HTML folders and on WordPress (or any server-rendered site) running on localhost.
+- **Notes**: numbered pins with threaded replies.
+- **Voice**: talk through a review while dropping pins; the audio, a transcript and the pins are saved together.
+- **Tweak**: adjust an element or page-wide tokens live, then send the exact CSS as a note.
+- **Tools**: overflow, tap-target and contrast checks, outlines, lenses and grids.
+- **Design**: lay an exported design image over the live page, with a difference mode.
 
-It is a **developer tool for local review**, not a way for clients to leave comments. The overlay refuses to run on anything but `localhost`, `127.0.0.1`, `*.local`, `*.test` and `*.localhost`, and never inside an iframe. The notes server only listens on `127.0.0.1` and only accepts writes from local origins.
+One Python script (Python 3.8+, **no dependencies**) serves the notes and manages the project. It works on static HTML folders
+and on WordPress or any other server-rendered site running on your machine.
+
+It is a **developer tool for local review**, not a way for clients to leave comments. The overlay refuses to run on anything but
+`localhost`, `127.0.0.1`, `*.local`, `*.test` and `*.localhost`, and never inside an iframe. The notes server only listens on
+`127.0.0.1` and only accepts writes from local origins.
+
+## Install
+
+As a [Claude Code](https://claude.com/claude-code) skill (then ask Claude to "start the feedback tool"):
+
+```bash
+git clone https://github.com/Tebbott/design-feedback.git ~/.claude/skills/design-feedback
+```
+
+The tool does not need Claude; clone it anywhere and run `scripts/fb.py` yourself.
 
 ## Quick start (static site)
 
 ```bash
-python fb.py install my-site/          # copies the overlay and adds a script tag to each .html page
-python fb.py serve   my-site/ --port 8092
+python scripts/fb.py install my-site/               # prints the port it gave this project
+python scripts/fb.py serve   my-site/ --port 8111   # use that port
 ```
 
-Open `http://localhost:8092/`, press **Feedback** (bottom left), click anything, type a note, **Save** (Ctrl+Enter). Press **Esc** to leave the mode. Click a pin to read, reply, mark done, reopen or delete.
-
-Read and answer notes from the terminal:
+Open the page on that port and press the pink tab on the right edge (or `\`). Press **N**, click anything, type a note, then
+Ctrl+Enter.
 
 ```bash
-python fb.py list  my-site/            # open notes, with page, viewport width, selector, text and styles
-python fb.py reply my-site/ 3 "Made the heading larger" --done
-python fb.py done  my-site/ 4 5
+python scripts/fb.py list  my-site/                 # open notes, with page, width, selector, text and styles
+python scripts/fb.py reply my-site/ 3 "Made the heading larger" --done
+python scripts/fb.py done  my-site/ 4 5
 ```
 
-The open page picks up replies within a few seconds (the pin turns green).
+The open page picks up replies within a few seconds.
 
 ## WordPress, MAMP and other server-rendered sites
 
-Apache/PHP serves the pages, so run only the notes API:
+Your web server serves the pages, so run only the notes API:
 
 ```bash
-python fb.py install my-wp-folder/ --port 8099 --api-only
-python fb.py serve   my-wp-folder/ --port 8099 --api-only
+python scripts/fb.py install my-wp-folder/ --api-only
+python scripts/fb.py serve   my-wp-folder/ --api-only --port 8111
 ```
 
-Then load the overlay from your theme or a must-use plugin. `wordpress/dev-feedback.php` is a ready-made one: put it in `wp-content/mu-plugins/` (it only prints the script tag when the site address is `localhost` or `127.0.0.1`). **Delete it before the site leaves your machine.**
+Then load the overlay from your theme or a must-use plugin. `wordpress/dev-feedback.php` is a ready-made one: put it in
+`wp-content/mu-plugins/` and set its port. **Delete it before the site leaves your machine.**
+
+## Voice notes
+
+They need a microphone, so use Chrome or Edge. Live transcription uses the browser's speech service, which in Chrome sends the
+audio to Google. Do not dictate anything you would not send there.
 
 ## Before anything goes to a client
 
 ```bash
-python fb.py check  my-site/                    # exit 1 and a list if anything dev-only would ship
-python fb.py remove my-site/ [--keep-notes]     # strips the tags and deletes _feedback/
+python scripts/fb.py check  my-site/                    # exit 1 and a list if anything dev-only would ship
+python scripts/fb.py remove my-site/ [--keep-notes]     # strips the tags and deletes _feedback/
 ```
 
-`_feedback/notes.json` can contain internal comments. Never zip or upload that folder.
+`_feedback/` holds your notes and any recordings. Never zip or upload it.
 
-## Using it with Claude Code (optional)
+## More
 
-`claude-skill/design-feedback/` is a ready-made Claude Code skill: copy the folder to `~/.claude/skills/` and ask Claude to "start the feedback tool", then to work through the notes (`fb.py list`) and reply (`fb.py reply ... --done`) as it fixes each one. The tool itself does not need Claude.
+[SKILL.md](SKILL.md) covers everything else, including the "Review with Claude" button and design overlays.
 
-## Options
+## Upgrading from the first version
 
-- `--port` port for the notes server (default 8092).
-- `--only a.html b.html` add the overlay to just those pages.
-- `--accent "#hex"` pin and button colour (or `data-accent` on the script tag).
-- `data-api` on the script tag points the overlay at the notes server when it runs on another port.
+`fb.py` moved to `scripts/`, and the overlay is now built from `scripts/overlay/`. Run `python scripts/fb.py update my-site/` on
+projects that already use it.
